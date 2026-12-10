@@ -344,7 +344,7 @@ details.band>summary h2::before{content:'▸';display:inline-block;margin-right:
 </div></details>
 
 <details class="band" id="qband"><summary><h2>Wycena</h2><span class="ssum" id="sQ"></span></summary><div class="dcontent">
-  <div class="bh"><div class="hact"><button class="btn ghost" id="toggleD">Ukryj kolumnę rabatów</button><button class="btn ghost" id="copyQ">Kopiuj wycenę</button><button class="btn ghost hide" id="xXlsx">Pobierz XLSX</button><button class="btn ghost hide" id="xPdf">Pobierz PDF</button></div></div>
+  <div class="bh"><div class="hact"><button class="btn ghost" id="toggleD">Ukryj rabaty i ceny katalogowe</button><button class="btn ghost" id="copyQ">Kopiuj wycenę</button><button class="btn ghost hide" id="xXlsx">Pobierz XLSX</button><button class="btn ghost hide" id="xPdf">Pobierz PDF</button></div></div>
   <p class="sub"><span id="plinfo">Brak wczytanego cennika.</span></p><p class="note" id="xstat" style="margin-top:-6px"></p>
   <div class="qbar">
     <label class="btn" style="cursor:pointer">Wskaż folder PriceList<input type="file" id="pldir" webkitdirectory directory multiple hidden></label>
@@ -352,7 +352,7 @@ details.band>summary h2::before{content:'▸';display:inline-block;margin-right:
     <label class="dcw">Licencja<select id="lic"><option>SA</option><option>SR</option><option>1V</option><option>EK</option><option>SC</option><option>SO</option><option>EA</option><option>EC</option></select></label>
     <label class="dcw">Rabat dla wszystkich [%]<input type="number" id="dall" min="0" max="100" step="0.5" style="width:80px"></label>
   </div>
-  <div class="scroll"><table class="q stack" id="qt"><thead><tr><th>Lp.</th><th>Numer katalogowy</th><th>Opis (cennik)</th><th class="n">Ilość</th><th class="n">Cena kat. [€]</th><th class="n dc">Rabat [%]</th><th class="n">Cena netto [€]</th><th class="n">Wartość [€]</th></tr></thead><tbody id="qbody"></tbody><tfoot id="qfoot"></tfoot></table></div>
+  <div class="scroll"><table class="q stack" id="qt"><thead><tr><th>Lp.</th><th>Numer katalogowy</th><th>Opis (cennik)</th><th class="n">Ilość</th><th class="n dc">Cena kat. [€]</th><th class="n dc">Rabat [%]</th><th class="n">Cena netto [€]</th><th class="n">Wartość [€]</th></tr></thead><tbody id="qbody"></tbody><tfoot id="qfoot"></tfoot></table></div>
   <p class="note" id="qnote"></p>
 </div></details>
 
@@ -495,22 +495,36 @@ const num=id=>Math.max(0,parseFloat(String($(id).value).replace(',','.'))||0);
 const mp=c=>c.x*c.y/1e6;
 const sw=c=>c.x*c.p/1000, sh=c=>c.y*c.p/1000, diag=c=>Math.hypot(sw(c),sh(c));
 const fits=(c,l)=>diag(c)<=(l.imgd||IMG[l.img])*1.1;
-const lensOk=(c,l)=>l.t==='LL'?l.g===c.ll:fits(c,l);
+// HSLL w IS28xx istnieje tylko w gotowych zestawach — po wczytaniu cennika tylko te kombinacje, które w nim są
+const lensOk=(c,l)=>l.t==='LL'?l.g===c.ll&&!(c.fam==='2800'&&typeof PRICE!=='undefined'&&PRICE&&!kitSpec(c,l,true).kit):fits(c,l);
 const pickLen=(m,opts)=>opts.find(o=>o>=m)??opts[opts.length-1];
 const p2=n=>String(n).padStart(2,'0');
 // ---- dostępność wg cennika: Released/New Production najpierw, NINA/LTB tylko w ostateczności ----
 const tierOf=st=>/^(Released to Manufacture|New Production)$/i.test(st||'')?0:/Last Time Buy/i.test(st||'')?1:/Obsolete/i.test(st||'')?3:2;
 const TIERLBL=['','Last Time Buy','NINA / EoL','Obsolete'];
-function camRegex(c,l,integrated){
-  if(c.fam==='3800')return new RegExp('^IS'+c.id+'MX-00001-');
-  if(c.fam==='3900')return new RegExp('^IS'+c.id+'M-00001-');
-  if(c.fam==='8900')return new RegExp('^IS'+c.id+'MX-01-');
-  if(c.fam==='6900')return /^IS6900X-2-/;
-  if(c.fam==='2800'){const m=c.id==='2802'?'2802':c.x>1000?'2801':'2800';let code='5000';
-    // 6.2 mm: Mini Light (2802 tylko biały 31710); 8/12 mm: Multi Torch; 16 mm: Multi Torch albo HPIL (HPIL nie dla 2802)
-    if(l.t==='LL')code=l.f<7?(m==='2802'?'3171':'3271'):l.f===8?'2442':l.f===12?'2452':(integrated||m==='2802'?'2462':'4261');
-    return new RegExp('^IS'+m+'M-'+code+'\\d-')}
+// ====== GOTOWE ZESTAWY Z CENNIKA (kamera + obiektyw + oświetlenie w jednym PN) ======
+// IS28xx: kod ABCDE — A oświetlenie (2 Multi Torch, 3 Mini, 4 HPIL, 5 bez/C-mount), B kolor (1 biały, 2 czerwony, 4 RGBW, 5 IR),
+//         C obiektyw (1/2/3 manualny 8/12/16, 4/5/6 HSLL 8/12/16, 7 HSLL 6,2), D pokrywa (1 przezroczysta, 2 rozpraszająca, 3 polaryzacyjna), E 0 prosta / 1 kątowa
+// IS38xx/39xx: A (1 Multi Torch, 2 Torch-HR, 0 bez), B (4 RGBW, 1 biały, 2 czerwony), C (1 8 mm, 9 10 mm, 6 16 mm, 8 24 mm, 3 25 mm HR, 0 bez obiektywu), D 2 rozpraszająca
+const KIT380L={'CLN-C08F8FS-HSLL':'1','CLN-C10F5FS-HSLL':'9','CLN-C16F8FS-HSLL':'6','CLN-C24F6FS-HSLL':'8','CLN-C25F65-HSLL-HR':'3'};
+const hasRe=re=>typeof PRICE!=='undefined'&&PRICE&&PRICE.rows.some(r=>re.test(r[0])&&r[4]!=='Obsolete');
+function kitSpec(c,l,integrated,col){
+  const ig=integrated?integratedOpt({c,l}):null,pick=(...alts)=>{const al=alts.filter(Boolean),hasP=typeof PRICE!=='undefined'&&PRICE;for(const a of al){const re=new RegExp(a.re);if(!hasP||hasRe(re))return {...a,re,kit:!!a.kit}}const z=al[al.length-1];return {...z,re:new RegExp(z.re),kit:false,lens:false,light:false,cover:false}};
+  if(c.fam==='2800'){const m=c.id==='2802'?'2802':c.x>1000?'2801':'2800',cam={re:`^IS${m}M-5000\\d-`};
+    if(l.t!=='LL')return pick(cam);
+    const C={6.2:'7',8:'4',12:'5',16:'6'}[l.f];let A,B;
+    if(l.f<7){A='3';B=col==='W'?'1':col==='IR'?'5':col==='R'?'2':'[125]'}else if(l.f===16&&!integrated){A='4';B=col==='W'?'1':col==='R'?'2':'[12]'}else{A='2';B=col==='IR'?'5':'4'}
+    const k=x=>({re:`^IS${m}M-${x}${C}\\d\\d-`,kit:1,lens:1,light:1,cover:1});
+    return pick(k(A+B),k(A+'\\d'),l.f===16?k('[24]\\d'):null,cam)}
+  if(c.fam==='3800'||c.fam==='3900'){const pre=c.fam==='3800'?`^IS${c.id}M[PSX]-`:`^IS${c.id}M-`,cam={re:pre+'00001-'},L=KIT380L[l.n];
+    if(ig&&ig.kind==='mt'&&L&&L!=='3')return pick({re:pre+'14'+L+'2\\d-',kit:1,lens:1,light:1,cover:1},cam);
+    if(ig&&ig.kind==='hr'){const C=L==='3'?'3':'0',B=col==='W'?'1':col==='R'?'2':'[12]';
+      const hk=(b,cc)=>({re:pre+'2'+b+cc+'2\\d-',kit:1,lens:cc!=='0',light:1,cover:1});return pick(hk(B,C),hk('\\d',C),C!=='0'?hk(B,'0'):null,C!=='0'?hk('\\d','0'):null,cam)}
+    return pick(cam)}
+  if(c.fam==='8900')return {re:new RegExp('^IS'+c.id+'MX-01-')};
+  if(c.fam==='6900')return {re:/^IS6900X-2-/};
   return null}
+function camRegex(c,l,integrated,col){const k=kitSpec(c,l,integrated,col);return k?k.re:null}
 const TIERC=new Map();
 function camTier(c,l,integrated){
   if(typeof PRICE==='undefined'||!PRICE)return 0;const re=camRegex(c,l,integrated),key=PRICE.file+'|'+re.source+'|'+c.id;if(TIERC.has(key))return TIERC.get(key);let t=3;
@@ -599,7 +613,7 @@ function search(q){
       }
       if(best){best.av=Math.max(camTier(c,l,l.t==='LL'),l.t==='LL'&&c.fam==='2800'?0:pnTier(l.n));best.cost=cost2(c,l);out.push(best)}
     }}
-  out.forEach(x=>{const ig=integratedOpt(x);x.kit=x.c.fam==='2800'&&x.l.t==='LL'&&(typeof PRICE==='undefined'||!PRICE||minPrice(camRegex(x.c,x.l,true))!=null);x.pref=(x.kit?0:2)+(x.l.t==='LL'?0:1)+(ig&&x.wd<=500&&Math.max(x.fx,x.fy)<=400?0:1)});
+  out.forEach(x=>{const ig=integratedOpt(x);{const k=kitSpec(x.c,x.l,!!ig);x.kit=x.c.fam==='2800'&&x.l.t==='LL'&&(typeof PRICE==='undefined'||!PRICE)||!!(k&&k.kit&&typeof PRICE!=='undefined'&&PRICE)}x.pref=(x.kit?0:2)+(x.l.t==='LL'?0:1)+(ig&&x.wd<=500&&Math.max(x.fx,x.fy)<=400?0:1)});
   out.sort((a,b)=>(b.ok-a.ok)||(a.av-b.av)||(a.ok?(a.pref-b.pref)||cmpCost(a,b,mp(a.c)-mp(b.c))||(b.P-a.P):(a.P-b.P)));
   return withDiversity(out,dist2);
 }
@@ -609,9 +623,10 @@ function minPrice(re){if(typeof PRICE==='undefined'||!PRICE||!re)return null;con
   for(const r of PRICE.rows){if(r[1]==null||!re.test(r[0]))continue;const t=tierOf(r[4]);if(t===3)continue;if(t<bt||(t===bt&&r[1]<best)){bt=t;best=r[1]}}COSTC.set(k,best);return best}
 const priceOf=pn=>{if(typeof PRICE==='undefined'||!PRICE||!pn)return null;const r=findPN(pn);return r&&r[1]!=null?r[1]:null};
 const CICPN={A023:'CIC-A023-MG-168-5G',A05:'CIC-A05-MG-105-5G',A12:'CIC-A12-MG-44-5G',A20:'CIC-A20-MG-27-5G',A25:'CIC-A25-MG-22-5G'};
-function cost2(c,l){if(typeof PRICE==='undefined'||!PRICE)return null;let p=minPrice(camRegex(c,l,l.t==='LL'));if(p==null)return null;
+function cost2(c,l){if(typeof PRICE==='undefined'||!PRICE)return null;const ig=integratedOpt({c,l}),k=kitSpec(c,l,!!ig);let p=k?minPrice(k.re):null;if(p==null)return null;
   if(c.fam==='6900'){const x=priceOf(CICPN[c.id]);if(x==null)return null;p+=x}
-  if(!(c.fam==='2800'&&l.t==='LL')){const x=priceOf(l.n);if(x!=null)p+=x}return p}
+  if(!(k&&k.lens)){const x=priceOf(ig&&ig.alt?ig.alt:l.n);if(x!=null)p+=x}
+  if(ig&&!(k&&k.light)&&ig.pn&&!ig.pn.startsWith('(')){const x=priceOf(ig.pn.replace('#','RED'));if(x!=null)p+=x}return p}
 const cmpCost=(a,b,fb)=>a.cost!=null&&b.cost!=null?a.cost-b.cost:fb;
 const dist2=(a,b)=>(a.c.fam!==b.c.fam?2:0)+(a.l.t!==b.l.t?1.5:0)+Math.abs(Math.log2(mp(a.c)/mp(b.c)))*.7+(a.l.f&&b.l.f?Math.abs(Math.log2(a.l.f/b.l.f))*.5:0)-(a.c===b.c?1:0);
 // wybiera do 5 spełniających konfiguracji maksymalnie różnych od siebie; droższe od najtańszej są lekko karane
@@ -646,7 +661,7 @@ const INTEG={
  hr:{n:'Torch-HR',W:14,lim:{R:10000,W:4000},A:80,th:22,cols:'RW',info:'czerwony 617 nm lub biały; ekspozycja maks. 10 ms (czerwony) / 4 ms (biały), wypełnienie 2–6% / 1–3%; pokrywy: rozpraszająca, spolaryzowana, przezroczysta'}};
 function integratedOpt(e){
   const c=e.c,l=e.l,mk=(k,pn,x)=>Object.assign({kind:k,pn},INTEG[k],x||{});
-  if(c.fam==='2800'&&l.t==='LL')return l.f<7?mk('mini','(w konfiguracji IS2800 Mini)',c.id==='2802'?{cols:'W',info:'białe LED wokół obiektywu 6,2 mm (IS2802 Mini tylko w wersji białej); zasięg do 500 mm (dalej słabo)'}:null):mk('mt28','(w konfiguracji IS2800 Multi Torch)');
+  if(c.fam==='2800'&&l.t==='LL')return l.f<7?mk('mini','(w konfiguracji IS2800 Mini)'):mk('mt28','(w konfiguracji IS2800 Multi Torch)');
   if(is380(c)&&c.ll==='std'&&l.t==='LL')return mk('mt','380-TORCH-MULTI-AF');
   if(is380(c)&&c.ll==='std'&&l.t==='C'&&(l.f===16||l.f===25)&&pnTier(l.f===16?'CLN-C16F8FS':'CLN-C24F6FS')===0)return mk('mtmf','380-TORCH-MULTI-MF',{alt:l.f===16?'CLN-C16F8FS':'CLN-C24F6FS'});
   if(is380(c)&&c.ll==='hr'&&l.t!=='T')return mk('hr','380-TORCH-#-HR');
@@ -761,6 +776,11 @@ function bom2(e,q,ctx){
   if(ctx.ip67&&e.c.fam==='6900')notes.push('Kamery CIC z kontrolerem IS6900 wymagają obudowy, jeśli potrzebne jest IP67.');
   if(ctx.ip67&&cv&&cv[1]==='380-CON-PLUGS')notes.push('Wymagane IP67, ale dla tego obiektywu nie ma osłony — wybierz dłuższą ogniskową.');
   items.push(...cables(e.c,ctx),...mounts(e.c,lp));
+  // gotowy zestaw z cennika: kamera z obiektywem / oświetleniem / pokrywą w jednym PN — te pozycje nie idą osobno do wyceny
+  if(typeof PRICE!=='undefined'&&PRICE){const k=kitSpec(e.c,e.l,lp.tech==='integrated',lp.col);if(k&&k.kit){
+    const best=PRICE.rows.filter(r=>k.re.test(r[0])&&r[4]!=='Obsolete').sort((a,b)=>tierOf(a[4])-tierOf(b[4])||a[1]-b[1])[0];
+    if(best){const tag=best[0].replace(/-[A-Z0-9]+$/,'');items[0]=[items[0][0],tag+'-…',best[2]||items[0][2],'gotowy zestaw z cennika: '+[k.lens?'obiektyw':'',k.light?'oświetlenie':'',k.cover?'pokrywa':''].filter(Boolean).join(', ')+' w jednym numerze; wersję licencji i pokrywy wybierzesz w wycenie'];
+      items.forEach((it,i)=>{if(!i||it[1].startsWith('('))return;const inc=(k.lens&&it[0]==='Obiektyw')||(k.light&&it[0]==='Oświetlenie'&&/^380-TORCH-(MULTI|RED|WHITE)/.test(it[1]))||(k.cover&&it[0]==='Osłona'&&/^COV-380/.test(it[1]));if(inc){it[1]='(w zestawie) '+it[1];it[3]=('w zestawie '+tag+'. '+(it[3]||'')).trim()}})}}}
   const need=q.ppm/60;if(need>e.c.fps*.5)notes.push(`Wydajność ${nf(q.ppm,0)} szt./min wymaga ${nf(need,1)} zdjęć/s — przy ${e.c.fps} kl./s maks. kamery zostaje mało czasu na przetwarzanie.`);
   return {lp,items,notes};
 }
@@ -1809,10 +1829,12 @@ function camCandidates(){
   const e=cur.e,lic=$('lic').value;let re=null;
   if(cur.mode==='3d')re=new RegExp('^ISL38-'+e.m.n.slice(4)+'B-');
   else if(cur.mode==='ls')re=e.cam.re;
-  else re=camRegex(e.c,e.l,cur.lp&&cur.lp.tech==='integrated');
+  else re=camRegex(e.c,e.l,cur.lp&&cur.lp.tech==='integrated',cur.lp&&cur.lp.col);
   const all=PRICE.rows.filter(r=>re&&re.test(r[0])&&r[4]!=='Obsolete');
-  const ALI={SA:'EA',SR:'ER',SC:'EC',SO:'EO'};const suf=r=>{const x=r[0].split('-').pop();return cur.mode==='2d'&&cur.e.c&&cur.e.c.fam==='2800'&&cur.e.c.id!=='2802'?(Object.keys(ALI).find(k=>ALI[k]===x)||x):x};
-  return all.sort((a,b)=>(tierOf(a[4])-tierOf(b[4]))||((suf(b)===lic)-(suf(a)===lic))||(a[1]-b[1]));
+  const ALI={SA:'EA',SR:'ER',SC:'EC',SO:'EO'};const suf=r=>{const x=r[0].split('-').pop();return cur.mode==='2d'&&cur.e.c&&cur.e.c.fam==='2800'&&cur.e.c.id!=='2802'&&!/^IS2802/.test(r[0])?(Object.keys(ALI).find(k=>ALI[k]===x)||x):x};
+  // preferencje w obrębie zestawów: pokrywa (błyszczące → polaryzacyjna), mocowanie proste, potem cena
+  const shiny=/^shiny/.test(ctxOf().surf),code=r=>(r[0].split('-')[1]||''),pref=r=>{const c=code(r);if(!/^\d{5}$/.test(c))return 0;return (c[4]==='0'||cur.e.c&&cur.e.c.fam!=='2800'?0:1)+(shiny?(c[3]==='3'?0:1):(c[3]==='3'?1:0))};
+  return all.sort((a,b)=>(tierOf(a[4])-tierOf(b[4]))||((suf(b)===lic)-(suf(a)===lic))||(pref(a)-pref(b))||(a[1]-b[1]));
 }
 let camPick={};
 function buildLines(){
@@ -1839,7 +1861,7 @@ function buildLines(){
 const LEVELS=['SE','DSM','RSM','VP'];
 function lvl(cat,d){const m=PRICE&&PRICE.matrix&&PRICE.matrix[(cat||'').toUpperCase()];if(!m||!d)return null;const i=m.findIndex(x=>d<=x);return {need:i<0?'BU':LEVELS[i],se:m[0]}}
 function renderQuote(){
-  $('qt').classList.toggle('nod',!showD);$('toggleD').textContent=showD?'Ukryj kolumnę rabatów':'Pokaż kolumnę rabatów';
+  $('qt').classList.toggle('nod',!showD);$('toggleD').textContent=showD?'Ukryj rabaty i ceny katalogowe':'Pokaż rabaty i ceny katalogowe';
   document.querySelectorAll('.dcw').forEach(x=>x.classList.toggle('hide',!showD&&x.querySelector('#dall')!==null));
   if(!PRICE){$('sQ').textContent='wczytaj cennik';$('qbody').innerHTML='<tr><td colspan="8">Wskaż folder PriceList, żeby zobaczyć wycenę wybranego zestawu.</td></tr>';$('qfoot').innerHTML='';$('qnote').textContent='';return}
   qLines=buildLines();let tl=0,tn=0,miss=0,over=[];
@@ -1849,12 +1871,12 @@ function renderQuote(){
     const lv=r&&d?lvl(r[3],d):null;if(lv&&lv.need!=='SE')over.push(`${r[0]}: ${d}% (kat. ${r[3]}) — wymaga ${lv.need}`);
     const sel=L2.cands&&L2.cands.length>1?`<select data-k="${i}">${L2.cands.slice(0,40).map(c=>`<option value="${esc(c[0])}" ${c[0]===L2.pn?'selected':''}>${esc(c[0])}, ${eur(c[1])} € ${tierOf(c[4])?'('+esc(c[4])+')':''}</option>`).join('')}</select>`:esc(r?r[0]:L2.pn||'—');
     return `<tr><td data-l="Lp.">${i+1}</td><td data-l="Numer" class="pn">${sel}</td><td data-l="Opis" class="d">${esc(r?r[2]:(L2.note||'brak w cenniku — sprawdź numer'))}${r&&tierOf(r[4])?` <span class="tag" style="color:var(--bad)">${esc(r[4])} — ostateczność</span>`:''}</td>
-    <td data-l="Ilość" class="n"><input type="number" min="0" step="1" value="${L2.qty}" data-q="${i}"></td><td data-l="Cena kat." class="n">${eur(lp)}</td>
+    <td data-l="Ilość" class="n"><input type="number" min="0" step="1" value="${L2.qty}" data-q="${i}"></td><td data-l="Cena kat." class="n dc">${eur(lp)}</td>
     <td data-l="Rabat" class="n dc ${lv?(lv.need==='SE'?'':lv.need==='BU'?'dbad':'dwarn'):''}"><input type="number" min="0" max="100" step="0.5" value="${d||''}" data-d="${i}" ${r?'':'disabled'} title="${r&&r[3]?esc('Kategoria: '+r[3]+(lv?' — limit SE '+lv.se+'%':'')):''}"></td>
     <td data-l="Netto" class="n">${eur(net)}</td><td data-l="Wartość" class="n">${eur(val)}</td></tr>`}).join('');
-  $('sQ').textContent=`razem ${eur(tn)} € netto${tl&&tn<tl?', rabat '+nf((1-tn/tl)*100,1)+'%':''}`;
-  $('qfoot').innerHTML=`<tr><td colspan="4">Razem${miss?` (bez ${miss} poz. bez ceny)`:''}</td><td class="n">${eur(tl)}</td><td class="n dc">${tl?nf((1-tn/tl)*100,1):'—'}</td><td></td><td class="n">${eur(tn)}</td></tr>`;
-  $('qnote').textContent=(over.length?'Rabaty powyżej poziomu SE (wg discount matrix): '+over.join('; ')+'. ':'')+'Ceny katalogowe EUR netto z cennika '+PRICE.file+'. Dobór preferuje pozycje Released to Manufacture i New Production; NINA / Last Time Buy tylko w ostateczności (oznaczone). Opisy pozycji są oryginalne z cennika.';
+  $('sQ').textContent=`razem ${eur(tn)} € netto${showD&&tl&&tn<tl?', rabat '+nf((1-tn/tl)*100,1)+'%':''}`;
+  $('qfoot').innerHTML=`<tr><td colspan="4">Razem${miss?` (bez ${miss} poz. bez ceny)`:''}</td><td class="n dc">${eur(tl)}</td><td class="n dc">${tl?nf((1-tn/tl)*100,1):'—'}</td><td></td><td class="n">${eur(tn)}</td></tr>`;
+  $('qnote').textContent=(showD&&over.length?'Rabaty powyżej poziomu SE (wg discount matrix): '+over.join('; ')+'. ':'')+(showD?'Ceny katalogowe':'Ceny')+' EUR netto z cennika '+PRICE.file+'. Dobór preferuje pozycje Released to Manufacture i New Production; NINA / Last Time Buy tylko w ostateczności (oznaczone). Opisy pozycji są oryginalne z cennika.';
   $('qbody').querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{const L2=qLines[+s.dataset.k];camPick[L2.key]=s.value;renderQuote()});
   $('qbody').querySelectorAll('input[data-q]').forEach(x=>x.onchange=()=>{const it=qLines[+x.dataset.q];qtyOv[(it.r?it.r[0]:it.pn)]=Math.max(0,+x.value||0);renderQuote()});
   $('qbody').querySelectorAll('input[data-d]').forEach(x=>x.onchange=()=>{const it=qLines[+x.dataset.d];if(!it.r)return;const v=Math.min(100,Math.max(0,+String(x.value).replace(',','.')||0));if(v)disc[it.r[0]]=v;else delete disc[it.r[0]];saveD();renderQuote()});
@@ -1865,8 +1887,8 @@ function saveD(){try{localStorage.setItem('pa2disc',JSON.stringify(disc))}catch(
 $('dall').onchange=()=>{const v=Math.min(100,Math.max(0,+String($('dall').value).replace(',','.')||0));qLines.forEach(l=>{if(l.r){if(v)disc[l.r[0]]=v;else delete disc[l.r[0]]}});saveD();renderQuote()};
 $('lic').onchange=()=>{try{localStorage.setItem('pa2lic',$('lic').value)}catch(_){}camPick={};renderQuote()};
 $('toggleD').onclick=()=>{showD=!showD;try{localStorage.setItem('pa2showD',showD?'1':'0')}catch(_){}renderQuote()};
-$('copyQ').onclick=async()=>{const hd=['Lp.','Numer','Opis','Ilość','Cena kat. EUR',...(showD?['Rabat %']:[]),'Cena netto EUR','Wartość EUR'];
-  const t=[hd.join('\t'),...qLines.map((l,i)=>[i+1,l.r?l.r[0]:l.pn,l.r?l.r[2]:'',l.qty,l.r?eur(l.r[1]):'',...(showD?[l.d||0]:[]),eur(l.net),eur(l.val)].join('\t'))].join('\n');
+$('copyQ').onclick=async()=>{const hd=['Lp.','Numer','Opis','Ilość',...(showD?['Cena kat. EUR','Rabat %']:[]),'Cena netto EUR','Wartość EUR'];
+  const t=[hd.join('\t'),...qLines.map((l,i)=>[i+1,l.r?l.r[0]:l.pn,l.r?l.r[2]:'',l.qty,...(showD?[l.r?eur(l.r[1]):'',l.d||0]:[]),eur(l.net),eur(l.val)].join('\t'))].join('\n');
   try{await navigator.clipboard.writeText(t);$('copyQ').textContent='Skopiowano'}catch(_){$('copyQ').textContent='Zaznacz tabelę i skopiuj'}setTimeout(()=>$('copyQ').textContent='Kopiuj wycenę',1800)};
 plInfo();
 
@@ -1901,11 +1923,11 @@ function expData(){
 async function doSave(ext,data){try{await DL.save({filename:xname(ext),data});$('xstat').textContent='Plik '+ext.toUpperCase()+' przekazany do zapisu.'}catch(err){const c=err&&err.code;$('xstat').textContent=c==='declined'?'Zapis anulowany.':c==='rate_limited'?'Poczekaj chwilę i spróbuj ponownie.':'Nie udało się zapisać pliku ('+(c||'błąd')+').';if(c==='unavailable'||c==='host_unavailable'){$('xXlsx').classList.add('hide');$('xPdf').classList.add('hide')}}}
 $('xXlsx').onclick=async()=>{if(!DL)return;$('xstat').textContent='Przygotowuję XLSX…';try{await loadXlsx()}catch(e){$('xstat').textContent=e.message;return}
   const D=expData(),wb=XLSX.utils.book_new();
-  if(D.q){const hd=['Lp.','Numer katalogowy','Opis (cennik)','Ilość','Cena kat. EUR',...(showD?['Rabat %']:[]),'Cena netto EUR','Wartość EUR'];
-    const rows=D.q.map(l=>[l.i,l.pn,l.d,l.qty,l.lp,...(showD?[l.disc]:[]),l.net!=null?Math.round(l.net*100)/100:null,l.val!=null?Math.round(l.val*100)/100:null]);
+  if(D.q){const hd=['Lp.','Numer katalogowy','Opis (cennik)','Ilość',...(showD?['Cena kat. EUR','Rabat %']:[]),'Cena netto EUR','Wartość EUR'];
+    const rows=D.q.map(l=>[l.i,l.pn,l.d,l.qty,...(showD?[l.lp,l.disc]:[]),l.net!=null?Math.round(l.net*100)/100:null,l.val!=null?Math.round(l.val*100)/100:null]);
     const tl=D.q.reduce((a,l)=>a+(l.lp||0)*l.qty,0),tn=D.q.reduce((a,l)=>a+(l.val||0),0);
-    const ws=XLSX.utils.aoa_to_sheet([['Wycena'+(D.name?': '+D.name:''),'',D.date],['Cennik: '+D.file],[],hd,...rows,[],['','Razem','','',Math.round(tl*100)/100,...(showD?[tl?Math.round((1-tn/tl)*1000)/10:0]:[]),'',Math.round(tn*100)/100]]);
-    ws['!cols']=[{wch:5},{wch:24},{wch:60},{wch:7},{wch:13},...(showD?[{wch:9}]:[]),{wch:14},{wch:14}];XLSX.utils.book_append_sheet(wb,ws,'Wycena')}
+    const ws=XLSX.utils.aoa_to_sheet([['Wycena'+(D.name?': '+D.name:''),'',D.date],['Cennik: '+D.file],[],hd,...rows,[],['','Razem','',...(showD?['',Math.round(tl*100)/100,tl?Math.round((1-tn/tl)*1000)/10:0]:['']),'',Math.round(tn*100)/100]]);
+    ws['!cols']=[{wch:5},{wch:24},{wch:60},{wch:7},...(showD?[{wch:13},{wch:9}]:[]),{wch:14},{wch:14}];XLSX.utils.book_append_sheet(wb,ws,'Wycena')}
   const cf=[['Precision Advisor 2.0'+(D.name?': '+D.name:''),'',D.date],['Tryb',D.mode],['Konfiguracja',D.pick,D.pickSub],['Wynik',D.verdict],...D.kpis.map(k=>[k[0],k[1]]),[],['Zestaw'],['Grupa','Numer','Opis','Uwagi'],...D.bom,[],['Uwagi'],...D.notes.map(n=>[n]),[],['Rozwiązanie aplikacji',D.plat],['Krok','Narzędzie','Funkcja','Cel'],...D.steps.map((x,i)=>[i+1,...x]),...(D.desc?[[],['Opis aplikacji',D.desc]]:[])];
   const ws2=XLSX.utils.aoa_to_sheet(cf);ws2['!cols']=[{wch:30},{wch:32},{wch:60},{wch:40}];XLSX.utils.book_append_sheet(wb,ws2,'Konfiguracja');
   await doSave('xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}))};
@@ -1929,9 +1951,9 @@ function pdfPages(D){
   if(D.desc){h2('Opis aplikacji');txt(D.desc,16,400,'#1c2329',4)}
   h2('Zestaw');table([{h:'Grupa',w:.14},{h:'Numer katalogowy',w:.26},{h:'Opis',w:.34},{h:'Uwagi',w:.26}],D.bom.map(r=>r.map(x=>String(x||''))));
   if(D.q){h2('Wycena');const tl=D.q.reduce((a,l)=>a+(l.lp||0)*l.qty,0),tn=D.q.reduce((a,l)=>a+(l.val||0),0);
-    const cols=[{h:'Lp.',w:.05},{h:'Numer',w:.2},{h:'Opis (cennik)',w:showD?.3:.37},{h:'Ilość',w:.07,a:'r'},{h:'Cena kat. €',w:.12,a:'r'},...(showD?[{h:'Rabat %',w:.07,a:'r'}]:[]),{h:'Netto €',w:.1,a:'r'},{h:'Wartość €',w:.09,a:'r'}];
-    table(cols,D.q.map(l=>[String(l.i),l.pn,l.d,String(l.qty),eur(l.lp),...(showD?[l.disc?nf(l.disc,1):'']:[]),eur(l.net),eur(l.val)]),['','Razem','','',eur(tl),...(showD?[tl?nf((1-tn/tl)*100,1):'']:[]),'',eur(tn)]);
-    txt('Ceny katalogowe EUR netto. Opisy pozycji oryginalne z cennika.',13,400,'#56636e',4)}
+    const cols=[{h:'Lp.',w:.05},{h:'Numer',w:.2},{h:'Opis (cennik)',w:showD?.3:.49},{h:'Ilość',w:.07,a:'r'},...(showD?[{h:'Cena kat. €',w:.12,a:'r'},{h:'Rabat %',w:.07,a:'r'}]:[]),{h:'Netto €',w:.1,a:'r'},{h:'Wartość €',w:.09,a:'r'}];
+    table(cols,D.q.map(l=>[String(l.i),l.pn,l.d,String(l.qty),...(showD?[eur(l.lp),l.disc?nf(l.disc,1):'']:[]),eur(l.net),eur(l.val)]),['','Razem','','',...(showD?[eur(tl),tl?nf((1-tn/tl)*100,1):'']:[]),'',eur(tn)]);
+    txt(showD?'Ceny katalogowe EUR netto. Opisy pozycji oryginalne z cennika.':'Ceny EUR netto. Opisy pozycji oryginalne z cennika.',13,400,'#56636e',4)}
   h2('Rozwiązanie aplikacji: '+D.plat);table([{h:'Krok',w:.06},{h:'Narzędzie',w:.32},{h:'Funkcja',w:.3},{h:'Cel',w:.32}],D.steps.map((x,i)=>[String(i+1),...x.map(String)]));
   if(D.notes.length){h2('Uwagi');D.notes.forEach(n=>txt('• '+n,15,400,'#1c2329',2))}
   return pages}
