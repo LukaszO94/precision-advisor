@@ -131,6 +131,22 @@ details.band>summary h2::before{content:'▸';display:inline-block;margin-right:
 @media(max-width:760px){.app{grid-template-columns:1fr}.main{display:contents}.stage{order:1;min-height:340px;height:56vh}aside{order:2;border-right:0;border-top:1px solid var(--line)}.rcol{order:3;border-left:0}.hint{display:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#msheet,#mctl{display:none}
+@media(max-width:600px){
+ body[data-tab=view] #mctl{display:flex;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(var(--tb) + env(safe-area-inset-bottom) + 80px);z-index:36;align-items:center;gap:6px;padding:0 16px;height:44px;border-radius:22px;border:0;background:var(--y);color:#1c2329;font:700 14px Archivo,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer}
+ #mctl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+ body[data-tab=view].sheet #mctl,body[data-tab=view].sheet #mpeek{display:none}
+ body[data-tab=view].sheet #msheet{display:block;position:fixed;left:0;right:0;bottom:calc(var(--tb) + env(safe-area-inset-bottom));z-index:38;max-height:min(52dvh,500px);overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.35);padding:6px max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left))}
+ #msheet .grab{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-6px;background:var(--bg);padding:8px 0 6px;z-index:2}
+ #msheet .grab h3{font-size:16px}#msheet .grab button{border:0;background:var(--card);color:var(--ink);border-radius:16px;height:32px;padding:0 14px;font:600 13px Archivo,sans-serif;cursor:pointer}
+ #msheet h4{margin:14px 0 6px;font:600 13px Archivo,sans-serif;color:var(--mut)}
+ #msheet #manW{margin:4px 0 6px}#msheet #inMan h2,#msheet #inCMan h2,#msheet #inLSMan h2{display:none}
+ #mchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#mchips::-webkit-scrollbar{display:none}
+ #mchips button{flex:none;max-width:78vw;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 12px;font:600 13px Archivo,sans-serif;text-align:left;cursor:pointer;min-height:44px}
+ #mchips button small{display:block;font-weight:400;color:var(--mut);font-size:12px}#mchips button.on{border-color:var(--y);box-shadow:inset 0 0 0 1px var(--y)}
+ .mori{display:grid;gap:4px}.mori label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;gap:2px 8px}.mori label b{font-variant-numeric:tabular-nums}.mori input{grid-column:1/-1;width:100%;height:32px}
+ .mori .row{display:flex;justify-content:space-between;align-items:center}.mori .row button{border:0;background:none;color:var(--opt);font:600 13px Archivo,sans-serif;cursor:pointer;min-height:36px}
+}
 /* ===== telefon (iPhone 13: 390×844 pt): dolny pasek zakładek, jedna sekcja na ekran, bezpieczne obszary ===== */
 #mtab,#mpeek{display:none}
 @media(max-width:600px){
@@ -343,6 +359,18 @@ details.band>summary h2::before{content:'▸';display:inline-block;margin-right:
 
 
 
+<button id="mctl" type="button" aria-controls="msheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Steruj</button>
+<section id="msheet" aria-label="Sterowanie kamerą">
+ <div class="grab"><h3>Kamera i ustawienie</h3><button type="button" id="mclose">Zamknij</button></div>
+ <div id="mmanH"></div>
+ <h4 id="mchipsH">Szybki wybór</h4><div id="mchips"></div>
+ <h4>Głowica</h4>
+ <div class="mori"><div class="row"><span id="mlock" class="note" style="margin:0"></span><button type="button" id="mzero">zeruj</button></div>
+  <label>Wokół osi X <b id="vtiltV">0°</b><input id="vtilt" type="range" min="-45" max="45" step="1" value="0"></label>
+  <label>Wokół osi Y <b id="vazV">0°</b><input id="vaz" type="range" min="-45" max="45" step="1" value="0"></label>
+  <label>Obrót wokół osi optycznej <b id="vrollV">0°</b><input id="vroll" type="range" min="-180" max="180" step="1" value="0"></label>
+ </div>
+</section>
 <button id="mpeek" type="button" aria-label="Pokaż wynik"><span class="dot" id="mpd"></span><div><b id="mpt">—</b><span id="mps"></span></div><i>Wynik</i></button>
 <nav id="mtab" aria-label="Sekcje aplikacji">
  <button type="button" data-t="in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Założenia</button>
@@ -355,8 +383,9 @@ details.band>summary h2::before{content:'▸';display:inline-block;margin-right:
 {
 // ====== DANE: KAMERY I OBIEKTYWY ======
 const CAMS=[
- {id:'2800S',fam:'2800',n:'In-Sight 2800 SVGA',x:720,y:540,p:2.8,fps:45,ll:'28'},
- {id:'2801',fam:'2800',n:'In-Sight 2800 1.6 MP',x:1440,y:1080,p:2.8,fps:45,ll:'28'},
+ {id:'2800S',fam:'2800',n:'In-Sight 2800 (SVGA)',x:720,y:540,p:2.8,fps:45,ll:'28'},
+ {id:'2801',fam:'2800',n:'In-Sight 2801 (1.6 MP)',x:1440,y:1080,p:2.8,fps:45,ll:'28'},
+ {id:'2802',fam:'2800',n:'In-Sight 2802 (2 MP)',x:1920,y:1080,p:2.8,fps:45,ll:'28'},
  {id:'3801',fam:'3800',n:'In-Sight 3801',x:1440,y:1080,p:3.45,fps:125,ll:'std'},
  {id:'3803',fam:'3800',n:'In-Sight 3803',x:2048,y:1536,p:3.45,fps:52,ll:'std'},
  {id:'3805',fam:'3800',n:'In-Sight 3805',x:2448,y:2048,p:3.45,fps:32,ll:'std'},
@@ -381,7 +410,7 @@ const IMG={'1/2':8,'2/3':11,'1':16,'1.1':17.6,'1.2':19.4};
 const L=[];
 [['ML-U0618SR-18C',6,100],['ML-U0817SR-18C',8,100],['ML-U1217SR-18C',12,100],['ML-U1615SR-18C',16,100],['ML-U2515SR-18C',25,100],['ML-U3518SR-18C',35,195],['ML-U5022SR-18C',50,300]].forEach(a=>L.push({n:a[0],t:'C',s:'SR',f:a[1],mod:a[2],img:'1.1'}));
 [['ML-M0625UR',6,100],['ML-M0822UR',8,100],['ML-M1218UR',12,150],['ML-M1616UR',16,150],['ML-M2516UR',25,150],['ML-M3520UR',35,200],['ML-M5025UR',50,300]].forEach(a=>L.push({n:a[0],t:'C',s:'UR',f:a[1],mod:a[2],img:'2/3'}));
-[['HSLL 6.2 mm',6.2,50,'28'],['HSLL 12 mm',12,50,'28'],['HSLL 16 mm',16,50,'28'],['CLN-C08F8FS-HSLL',8,65,'std'],['CLN-C10F5FS-HSLL',10,65,'std'],['CLN-C16F8FS-HSLL',16,150,'std'],['CLN-C24F6FS-HSLL',24,200,'std'],['CLN-C35F8FS-HSLL',35,500,'std'],['CLN-C16F65-HSLL-HR',16,300,'hr'],['CLN-C25F65-HSLL-HR',25,300,'hr'],['CLN-C35F06-HSLL-HR',35,300,'hr']].forEach(a=>L.push({n:a[0],t:'LL',f:a[1],mod:a[2],g:a[3],img:'1.2'}));
+[['HSLL 6.2 mm',6.2,50,'28'],['HSLL 8 mm',8,50,'28'],['HSLL 12 mm',12,50,'28'],['HSLL 16 mm',16,50,'28'],['CLN-C08F8FS-HSLL',8,65,'std'],['CLN-C10F5FS-HSLL',10,65,'std'],['CLN-C16F8FS-HSLL',16,150,'std'],['CLN-C24F6FS-HSLL',24,200,'std'],['CLN-C35F8FS-HSLL',35,500,'std'],['CLN-C16F65-HSLL-HR',16,300,'hr'],['CLN-C25F65-HSLL-HR',25,300,'hr'],['CLN-C35F06-HSLL-HR',35,300,'hr']].forEach(a=>L.push({n:a[0],t:'LL',f:a[1],mod:a[2],g:a[3],img:'1.2'}));
 const TN='MTL-3518C-053 MTL-4518C-041 MTL-5518C-034 MTL-6518C-029 MTL-8018C-023 MTL-9018C-021 MTL-10018C-019 MTL-12018C-015 MTL-13518C-014 MTL-15018C-012 MTL-9011C-012 MTL-10011C-011 MTL-12011C-009 MTL-13511C-008 MML1-SR65DVI-18C MML2-SR65DVI-18C MML2-SR65VI-18C MML075-SR110DVI-18 MML0275-SR130VI-18 MML044-SR130VI-18C MML03-HR110D-5M MML03-HR110-5M MML05-HR65DVI-5M MML05-HR65VI-5M MML1-HR65VI-5M MML1-HR65DVI-5M MML2-HR65DVI-5M MML2-HR65VI-5M MML3-HR65DVI-5M MML3-HR65VI-5M MML4-HR65VI-5M MML4-HR65DVI-5M MML05-HR110 MML05-HR110D MML08-HR110 MML08-HR110D MML1-HR110 MML1-HR110D MML2-HR110 MML2-HR110D'.split(' ');
 const TM=[.527,.41,.335,.285,.228,.206,.185,.154,.137,.123,.122,.11,.092,.081,1,2,2,.75,.275,.44,.3,.3,.5,.5,1,1,2,2,3,3,4,4,.5,.5,.8,.8,1,1,2,2];
 const TW=[95,110,135,135,165,120,220,255,260,300,120,220,255,260,65,65,65,110,130,130,110,110,65,65,65,65,65,65,65,65,65,65,110,110,110,110,110,110,110,110];
@@ -477,8 +506,9 @@ function camRegex(c,l,integrated){
   if(c.fam==='3900')return new RegExp('^IS'+c.id+'M-00001-');
   if(c.fam==='8900')return new RegExp('^IS'+c.id+'MX-01-');
   if(c.fam==='6900')return /^IS6900X-2-/;
-  if(c.fam==='2800'){const m=c.x>1000?'2801':'2800';let code='5000';
-    if(l.t==='LL')code=l.f<7?'3271':l.f===12?'2452':(integrated?'2462':'4261');
+  if(c.fam==='2800'){const m=c.id==='2802'?'2802':c.x>1000?'2801':'2800';let code='5000';
+    // 6.2 mm: Mini Light (2802 tylko biały 31710); 8/12 mm: Multi Torch; 16 mm: Multi Torch albo HPIL (HPIL nie dla 2802)
+    if(l.t==='LL')code=l.f<7?(m==='2802'?'3171':'3271'):l.f===8?'2442':l.f===12?'2452':(integrated||m==='2802'?'2462':'4261');
     return new RegExp('^IS'+m+'M-'+code+'\\d-')}
   return null}
 const TIERC=new Map();
@@ -616,7 +646,7 @@ const INTEG={
  hr:{n:'Torch-HR',W:14,lim:{R:10000,W:4000},A:80,th:22,cols:'RW',info:'czerwony 617 nm lub biały; ekspozycja maks. 10 ms (czerwony) / 4 ms (biały), wypełnienie 2–6% / 1–3%; pokrywy: rozpraszająca, spolaryzowana, przezroczysta'}};
 function integratedOpt(e){
   const c=e.c,l=e.l,mk=(k,pn,x)=>Object.assign({kind:k,pn},INTEG[k],x||{});
-  if(c.fam==='2800'&&l.t==='LL')return l.f<7?mk('mini','(w konfiguracji IS2800 Mini)'):mk('mt28','(w konfiguracji IS2800 Multi Torch)');
+  if(c.fam==='2800'&&l.t==='LL')return l.f<7?mk('mini','(w konfiguracji IS2800 Mini)',c.id==='2802'?{cols:'W',info:'białe LED wokół obiektywu 6,2 mm (IS2802 Mini tylko w wersji białej); zasięg do 500 mm (dalej słabo)'}:null):mk('mt28','(w konfiguracji IS2800 Multi Torch)');
   if(is380(c)&&c.ll==='std'&&l.t==='LL')return mk('mt','380-TORCH-MULTI-AF');
   if(is380(c)&&c.ll==='std'&&l.t==='C'&&(l.f===16||l.f===25)&&pnTier(l.f===16?'CLN-C16F8FS':'CLN-C24F6FS')===0)return mk('mtmf','380-TORCH-MULTI-MF',{alt:l.f===16?'CLN-C16F8FS':'CLN-C24F6FS'});
   if(is380(c)&&c.ll==='hr'&&l.t!=='T')return mk('hr','380-TORCH-#-HR');
@@ -721,7 +751,7 @@ function mounts(c,lp){
 function bom2(e,q,ctx){
   const lp=lightPlan(e,ctx),items=[],notes=[...lp.notes];
   const CIC={A023:'CIC-A023-MG-168-5G',A05:'CIC-A05-MG-105-5G',A12:'CIC-A12-MG-44-5G',A20:'CIC-A20-MG-27-5G',A25:'CIC-A25-MG-22-5G'};
-  const cam=e.c.fam==='6900'?[['Kamera','IS6900 + '+CIC[e.c.id],`kontroler In-Sight 6900 + kamera ${e.c.n.split('+ ')[1]}, ${nf(mp(e.c),1)} MP`,'wersja mono; kolor: -CG-']]:[['Kamera',e.c.fam==='2800'?'IS2800 ('+(e.c.x>1000?'1.6 MP':'SVGA')+')':e.c.n.replace('In-Sight ','IS')+'M',`${e.c.n}, ${nf(e.c.x,0)}×${nf(e.c.y,0)} px, ${e.c.fps} kl./s`,analysis&&analysis.needs_color_camera?'wersja kolorowa (C) — sprawdź dostępność':'wersja monochromatyczna']];
+  const cam=e.c.fam==='6900'?[['Kamera','IS6900 + '+CIC[e.c.id],`kontroler In-Sight 6900 + kamera ${e.c.n.split('+ ')[1]}, ${nf(mp(e.c),1)} MP`,'wersja mono; kolor: -CG-']]:[['Kamera',e.c.fam==='2800'?{'2802':'IS2802 (2 MP)','2801':'IS2801 (1.6 MP)'}[e.c.id]||'IS2800 (SVGA)':e.c.n.replace('In-Sight ','IS')+'M',`${e.c.n}, ${nf(e.c.x,0)}×${nf(e.c.y,0)} px, ${e.c.fps} kl./s`,analysis&&analysis.needs_color_camera?'wersja kolorowa (C) — sprawdź dostępność':'wersja monochromatyczna']];
   items.push(...cam);
   const lensNote=e.l.t==='LL'?`autofokus, min. ok. ${e.l.mod} mm`:e.l.t==='T'?`WD ${e.l.wd} mm, f/${nf(e.fn.N,1)}, DOF ${nf(e.dof,2)} mm${e.l.coax?', z oświetleniem koaksjalnym':''}`:`f = ${e.l.f} mm, praca przy f/${nf(e.fn.N,1)}, ostrzenie ${e.l.wmax<Infinity?nf(e.l.mod,0)+'–'+nf(e.l.wmax,0)+' mm':'od '+nf(e.l.mod,0)+' mm'}${e.l.spacer?' (od '+e.l.spacer+' mm z pierścieniami ML-EXR)':''}`;
   items.push(['Obiektyw',lp.integ&&lp.integ.kind==='mtmf'&&lp.tech==='integrated'?lp.integ.alt:e.l.n,e.l.t==='T'?'obiektyw telecentryczny':e.l.t==='LL'?'High Speed Liquid Lens':e.l.macro?'obiektyw makro C-mount, seria '+e.l.s:'obiektyw C-mount'+(e.l.s?', seria '+e.l.s:''),lensNote]);
@@ -1139,7 +1169,7 @@ const MAN={on:false,cid:null,ln:null,wd:null,rot:0,rd:null,f:null,cwd:null,lay:'
 function manVisible(){return (appType==='vision'&&(mode==='2d'||mode==='ls'))||(appType==='code'&&hand==='fixed')}
 function manOn(){return MAN.on&&manVisible()}
 function manVis(){$('manW').classList.toggle('hide',!manVisible());document.querySelectorAll('#manS button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.m==='1')===MAN.on)));
-  $('in2').classList.toggle('man',MAN.on);$('inC').classList.toggle('man',MAN.on);$('inMan').classList.toggle('hide',!MAN.on);$('inCMan').classList.toggle('hide',!MAN.on);$('inLS').classList.toggle('man',MAN.on);$('inLSMan').classList.toggle('hide',!MAN.on);
+  $('in2').classList.toggle('man',MAN.on);$('inC').classList.toggle('man',MAN.on);$('inMan').classList.toggle('hide',!(MAN.on&&appType==='vision'&&mode==='2d'));$('inCMan').classList.toggle('hide',!(MAN.on&&appType==='code'));$('inLS').classList.toggle('man',MAN.on);$('inLSMan').classList.toggle('hide',!(MAN.on&&appType==='vision'&&mode==='ls'));
   $('in2h').textContent=MAN.on?'Część i ruch':'Pole widzenia i wymagania'}
 document.querySelectorAll('#manS button').forEach(b=>b.onclick=()=>{const on=b.dataset.m==='1';if(on===MAN.on)return;
   if(on&&cur&&cur.e){const e=cur.e;if(cur.mode==='2d'&&e.c){MAN.cid=e.c.id;MAN.ln=e.l.n;MAN.wd=Math.round(e.wd);MAN.rot=e.rot?1:0}else if(cur.mode==='ls'&&e.cam){MAN.lc=e.cam.id;MAN.lmd=e.md[0];MAN.lln=e.l.n;MAN.lwd=Math.round(e.wd)}else if(cur.mode==='code'&&!cur.hand&&e.rd){MAN.rd=e.rd.id;MAN.f=e.f;MAN.cwd=Math.round(e.wd);MAN.lay=(e.cols||1)+'x'+(e.rows||1);MAN.crot=e.rot?1:0}}
@@ -1781,7 +1811,7 @@ function camCandidates(){
   else if(cur.mode==='ls')re=e.cam.re;
   else re=camRegex(e.c,e.l,cur.lp&&cur.lp.tech==='integrated');
   const all=PRICE.rows.filter(r=>re&&re.test(r[0])&&r[4]!=='Obsolete');
-  const ALI={SA:'EA',SR:'ER',SC:'EC',SO:'EO'};const suf=r=>{const x=r[0].split('-').pop();return cur.mode==='2d'&&cur.e.c&&cur.e.c.fam==='2800'?(Object.keys(ALI).find(k=>ALI[k]===x)||x):x};
+  const ALI={SA:'EA',SR:'ER',SC:'EC',SO:'EO'};const suf=r=>{const x=r[0].split('-').pop();return cur.mode==='2d'&&cur.e.c&&cur.e.c.fam==='2800'&&cur.e.c.id!=='2802'?(Object.keys(ALI).find(k=>ALI[k]===x)||x):x};
   return all.sort((a,b)=>(tierOf(a[4])-tierOf(b[4]))||((suf(b)===lic)-(suf(a)===lic))||(a[1]-b[1]));
 }
 let camPick={};
@@ -1948,7 +1978,23 @@ showAna();mlRender();size();selRestore(window.__sel);projRender();setMode(mode);
  const mo=new MutationObserver(peek);mo.observe($('res'),{childList:true});
  mq.addEventListener('change',()=>{setHH();size()});
  const SHORT={m2:'Kamery 2D',mL:'Liniowe',m3:'3D L38'},lbl=()=>{for(const [id,t] of Object.entries(SHORT)){const b=$(id);if(!b.dataset.full)b.dataset.full=b.textContent;b.textContent=mq.matches?t:b.dataset.full}};lbl();mq.addEventListener('change',lbl);addEventListener('resize',setHH);
- setTab(tab,false);peek()}
+ setTab(tab,false);peek()
+
+ // panel sterowania na zakładce Widok 3D: wybór ręczny, szybki wybór, suwaki głowicy
+ const moveBack=[];const sheetMove=on=>{const ids=['manW','inMan','inCMan','inLSMan'];if(on){if(moveBack.length)return;ids.forEach(id=>{const el=$(id),ph=document.createComment(id);el.before(ph);moveBack.push([el,ph]);$('mmanH').appendChild(el)})}else{moveBack.splice(0).forEach(([el,ph])=>{ph.replaceWith(el)})}};
+ const openSheet=o=>{document.body.classList.toggle('sheet',o);$('mctl').setAttribute('aria-expanded',String(o));if(o)syncSheet()};
+ $('mctl').onclick=()=>openSheet(true);$('mclose').onclick=()=>openSheet(false);
+ [['vtilt','tilt'],['vaz','az'],['vroll','roll']].forEach(([id,k])=>$(id).oninput=ev=>{VIEWX[k]=+ev.target.value;$(id+'V').textContent=VIEWX[k]+'°';schedUpdate()});
+ $('mzero').onclick=()=>{VIEWX.tilt=VIEWX.az=VIEWX.roll=0;update()};
+ function syncSheet(){if(!document.body.classList.contains('sheet'))return;const e=cur&&cur.e,tele=e&&e.l&&e.l.t==='T',noOri=cur&&(cur.mode==='3d'||cur.mode==='ls'||cur.hand);
+   [['vtilt','tilt'],['vaz','az'],['vroll','roll']].forEach(([id,k])=>{const t=$(id),lock=noOri||tele||(LOCKAX&&k!=='roll');t.disabled=!!lock;const v=lock&&k!=='roll'?0:VIEWX[k];if(document.activeElement!==t)t.value=v;$(id+'V').textContent=v+'°'});
+   $('mlock').textContent=noOri?'W tym trybie głowica stoi prostopadle.':tele?'Telecentryk pracuje prostopadle.':LOCKAX?'Kopuła / koaksjalny: tylko obrót wokół osi.':'';
+   const rows=[...document.querySelectorAll('#tbody tr[data-i]')].slice(0,8);$('mchipsH').textContent=MAN.on&&manOn()?'Inne obiektywy przy tej odległości':'Proponowane konfiguracje';
+   $('mchips').innerHTML=rows.map((r,i)=>{const c=r.cells,cl=td=>{if(!td)return '';const x=td.cloneNode(true);x.querySelectorAll('.tag,.vtag').forEach(t=>t.remove());return x.textContent.trim()},a=cl(c[0]),b=cl(c[1])+(r.querySelector('.tag[style*=ok]')?', gotowy zestaw':'');return `<button type="button" data-k="${i}" class="${r.classList.contains('sel')?'on':''}">${esc(a.slice(0,40))}<small>${esc(b.slice(0,40))}</small></button>`}).join('');
+   $('mchips').querySelectorAll('button').forEach(b=>b.onclick=()=>{rows[+b.dataset.k].click()})}
+ const mo2=new MutationObserver(syncSheet);mo2.observe($('tbody'),{childList:true});mo2.observe($('res'),{childList:true});
+ const mqSheet=()=>{sheetMove(mq.matches);if(!mq.matches)openSheet(false)};mq.addEventListener('change',mqSheet);mqSheet();
+}
 }
 </script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
