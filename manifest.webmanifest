@@ -1,0 +1,30 @@
+{
+ "name": "Precision Advisor 2.0",
+ "short_name": "Precision",
+ "description": "Dobór kamer, czytników, obiektywów i oświetlenia Cognex",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#1b252e",
+ "theme_color": "#1b252e",
+ "lang": "pl",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

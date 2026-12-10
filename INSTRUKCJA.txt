@@ -1,0 +1,13 @@
+Precision Advisor 2.0 — aplikacja na telefon (iPhone)
+
+1. Wgraj CAŁĄ zawartość tego folderu na dowolny serwer HTTPS
+   (np. GitHub Pages, Netlify, firmowy serwer WWW / intranet).
+   Struktura folderów (lib, fonts, models) musi zostać zachowana.
+2. Na iPhonie otwórz adres strony w Safari.
+3. Stuknij „Udostępnij” → „Do ekranu początkowego” → „Dodaj”.
+4. Uruchamiaj z ikony: aplikacja otwiera się na pełnym ekranie,
+   bez paska Safari, i po pierwszym uruchomieniu działa też bez internetu.
+
+Cennik nie jest w paczce — każdy wczytuje swój plik w zakładce „Zestaw” → „Wycena”.
+Po aktualizacji paczki wystarczy podmienić pliki na serwerze; aplikacja pobierze
+nową wersję przy następnym uruchomieniu z internetem.
